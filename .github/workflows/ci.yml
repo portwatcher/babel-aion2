@@ -83,6 +83,9 @@ jobs:
   release:
     name: Checks and production release
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
     runs-on: [self-hosted, Linux, X64, ser7-homelab]
     environment: production
     timeout-minutes: 90
@@ -121,7 +124,7 @@ jobs:
             echo 'A newer main commit will release; this run only validates its source.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [[ ! "$IMAGE_REGISTRY" =~ ^registry\.digitalocean\.com/[a-z0-9-]+$ ]]; then
+          if [[ ! "$IMAGE_REGISTRY" =~ ^ghcr\.io/[a-z0-9-]+$ ]]; then
             echo 'Configure the IMAGE_REGISTRY repository variable.' >&2
             exit 1
           fi
@@ -146,19 +149,19 @@ jobs:
         if: steps.release.outputs.current == 'true'
         run: python3 -B -m unittest discover -s ../infra/.github/scripts -p test_babel_gitops_image.py
 
-      - name: Prepare isolated registry credentials and the managed builder
+      - name: Prepare isolated GHCR credentials and the managed builder
         if: steps.release.outputs.current == 'true'
         env:
-          DOCKER_CONFIG_JSON: ${{ secrets.DOCR_DOCKER_CONFIG }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
           docker_config="$RUNNER_TEMP/babel-docker-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -p "$docker_config"
           chmod 700 "$docker_config"
-          test -n "$DOCKER_CONFIG_JSON"
-          printf '%s' "$DOCKER_CONFIG_JSON" > "$docker_config/config.json"
-          chmod 600 "$docker_config/config.json"
           export DOCKER_CONFIG="$docker_config"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_ACTOR" --password-stdin
+          chmod 600 "$docker_config/config.json"
           export BUILDX_CONFIG="$HOME/.docker/buildx"
           export BUILDX_BUILDER=ci-builder
           docker buildx inspect "$BUILDX_BUILDER" --bootstrap
