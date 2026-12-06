@@ -192,6 +192,7 @@ export function openSharedSubtitleStream(input: {
       isDirect: () => usesTranscript(output),
       isEnding: () => ending,
       currentUtteranceId: () => output.value.utteranceId,
+      currentText: () => output.value.translatedText,
       onProgress(progress) {
         if (progress.text) {
           output.value.translatedText = progress.text

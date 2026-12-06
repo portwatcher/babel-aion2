@@ -1,5 +1,19 @@
 # Validation
 
+## Incremental caption updates during re-translation · 2026-12-06
+
+Each longer recognition revision starts a new streaming translation from its
+first token. That partial text used to replace the longer caption on screen, so
+every update retyped the sentence from its first character. The translation
+lane now holds a re-translation until it is at least as long as the caption
+already shown; completed translations still replace it.
+
+| Check                          | Status  | Evidence                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Growing utterance regression   | PASS    | `packages/providers/test/incremental-translation.test.mjs` drives a held SSE translation while the transcript grows. Before repair it failed with captions `"fixture:ja:Hold "` → `"fixture:ja:"` → `"fixture:ja:Hold the gate."`; after repair captions never shrink mid-utterance and a shorter corrected final still replaces the caption. |
+| Local CI                       | PASS    | Node 24.22.1 `npm run ci:local` (73 unit tests, line limits, formatting, strict workspace types, builds and built HTTP smoke).                                                                                                                                                                                                                |
+| Live subtitle PostgreSQL suite | NOT RUN | Provider streaming changed without database behavior; the provider-level protocol test covers the change.                                                                                                                                                                                                                                     |
+
 ## Elastic fan-out voice workers, KEDA scale metrics and WebSocket resilience · 2026-11-27
 
 Added `MEDIA_FANOUT_ONLY=true` burst fan-out worker mode (skipping voice-source
