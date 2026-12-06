@@ -30,6 +30,8 @@ export function createTranslationLane(input: {
   isDirect: () => boolean
   isEnding: () => boolean
   currentUtteranceId: () => string
+  /** Translation already displayed for the current utterance. */
+  currentText: () => string
   onProgress: (value: {
     text: string
     isFinal: boolean
@@ -137,7 +139,7 @@ export function createTranslationLane(input: {
     }
     inFlight = current
     let accumulated = ''
-    let streamedDelta = false
+    let shown = ''
     let truncated = false
     try {
       const full = await streamTextTranslation({
@@ -164,7 +166,13 @@ export function createTranslationLane(input: {
             accumulated = accumulated.slice(-4096).replace(/^[\uDC00-\uDFFF]/u, '')
             truncated = true
           }
-          streamedDelta = true
+          // Re-translating a longer transcript restarts from the first token.
+          // Keep the caption on screen until the new text catches up, so the
+          // sentence extends instead of retyping from its first character.
+          if (accumulated.length < input.currentText().length) {
+            return
+          }
+          shown = accumulated
           input.onProgress({
             text: accumulated,
             isFinal: false,
@@ -194,7 +202,8 @@ export function createTranslationLane(input: {
             termCount: input.glossary.termCount,
             discontinuity: truncated,
           })
-        } else if (!streamedDelta && trimmed) {
+        } else if (trimmed && trimmed !== shown) {
+          // A completed translation replaces held or longer stale text.
           input.onProgress({
             text: trimmed,
             isFinal: false,

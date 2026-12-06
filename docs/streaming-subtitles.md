@@ -51,7 +51,11 @@ Every recognized utterance carries a stable `utteranceId` (`sourceAlignment:
 'aligned'`). Rapid provisional recognition deltas coalesce over an 80 ms window
 while streaming SSE tokens from `gpt-5.4-nano` immediately as they arrive;
 single-flight scheduling prevents abort starvation on longer sentences while
-keeping only the latest pending revision queued. When a finalized transcript
+keeping only the latest pending revision queued. A re-translation of a longer
+revision restarts from its first token, so it stays off screen until it is at
+least as long as the caption already shown; the caption then extends instead of
+retyping the sentence. A completed translation always replaces the caption,
+including a shorter one after a corrected transcript. When a finalized transcript
 matches the already-translated delta text, `translationIsFinal` is set
 immediately with zero duplicate API requests. Chinese output specifies the
 requested script in the translation prompt and applies OpenCC normalization
